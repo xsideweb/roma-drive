@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Везём Рому на заправку</title>
+<meta name="description" content="Рома в стадии разработки">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<canvas id="view"></canvas>
+<main id="menu">
+  <h1 id="ttl">Везём Рому на заправку</h1>
+  <p id="sub"></p>
+  <div id="acts"><button id="go" type="button">Поехали</button><button id="again" class="sec" type="button">Начать заново</button><button id="tset" class="sec" type="button" aria-expanded="false" aria-controls="opts">Настройки</button></div>
+  <div id="more"><div id="keys"></div><div id="fingers"></div><div id="opts"></div></div>
+  <div id="foot"><span id="bat"></span><button id="charge" class="link" type="button">Зарядить до 100 %</button><button id="full" class="link" type="button">На весь экран</button><a href="./salon.html">Осмотреть салон</a></div>
+</main>
+<div id="hint"><span><kbd>W</kbd>газ</span><span><kbd>S</kbd>тормоз</span><span><kbd>A</kbd><kbd>D</kbd>руль</span><span><kbd>G</kbd>ассистент</span><span><kbd>F</kbd>дальний</span><span><kbd>T</kbd>щётки</span><span><kbd>−</kbd><kbd>+</kbd>музыка</span><span><kbd>Esc</kbd>меню</span></div>
+<div id="turn">Поверните телефон горизонтально</div>
+<div id="load"><b>Везём Рому на заправку</b><div id="bar"><i></i></div><span id="stage">Загрузка</span></div>
+<script type="module" src="/src/game/main.js"></script>
+</body>
+</html>

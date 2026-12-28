@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const W = 1024, H = 2048, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
+r.setSize(W, H, false); r.setClearColor(0, 0); r.toneMapping = THREE.NoToneMapping;
+window.bake = async (id) => {
+  const dir = `/.cache/trees/${id}/`, g = (await new GLTFLoader().loadAsync(dir + id + '.gltf')).scene, out = [];
+  const files = { fir_sapling_medium: 'alpha_twigs_alpha.png', tree_small_02: 'alpha_leaves_alpha.png', fir_tree_01: 'alpha_twig_alpha.png' };
+  let am = null; if (files[id]) { am = await new THREE.TextureLoader().loadAsync(dir + files[id]); am.flipY = false; am.wrapS = am.wrapT = THREE.RepeatWrapping; }
+  const tops = g.children.length > 1 ? [...g.children] : [g];
+  for (const t of tops) {
+    const sc = new THREE.Scene(); sc.add(t); t.position.set(0, 0, 0); t.updateMatrixWorld(true);
+    let tri = 0; const M = [];
+    t.traverse((o) => { if (!o.isMesh) return; tri += (o.geometry.index?.count || o.geometry.attributes.position.count) / 3; const m = o.material, leaf = /twig|leaf|leaves|shrub/i.test(m.name + (m.map?.name || '')); M.push([o, m, leaf]); });
+    const bb = new THREE.Box3().setFromObject(t), s = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    console.log(t.name, 'tri', tri | 0, 'size', s.toArray().map((x) => x.toFixed(2)).join(' '), M.map((x) => x[1].name + ':' + x[2] + ':' + x[1].alphaTest + x[1].transparent).slice(0, 5).join(' '));
+    for (const a of [0, 1]) {
+      const w = Math.max(s.x, s.z), h = s.y, half = Math.max(w / 2, h / 4), cam = new THREE.OrthographicCamera(-half, half, half * 4, 0, 0.01, 200);
+      cam.position.set(c.x + Math.sin(a * 1.9) * 60, bb.min.y, c.z + Math.cos(a * 1.9) * 60); cam.lookAt(c.x, bb.min.y, c.z);
+      const o = { name: `${t.name || id}_${a}`, w: half * 2, h: half * 4 };
+      for (const pass of ['c', 'n']) {
+        for (const [me, m, leaf] of M) {
+          const q = { map: m.map, side: THREE.DoubleSide, alphaTest: leaf ? 0.4 : 0, alphaMap: leaf ? am : null };
+          me.material = pass === 'c' ? new THREE.MeshBasicMaterial(q) : new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, normalMap: m.normalMap });
+          if (pass === 'n') me.material.onBeforeCompile = (sh) => { if (!leaf) return; sh.uniforms.am = { value: am || m.map }; sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vU2; void main() { vU2 = uv;').replace('attribute vec2 uv;', ''); sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D am; varying vec2 vU2; void main() { if ( texture2D( am, vU2 ).${am ? 'g' : 'a'} < 0.4 ) discard;`); }, me.material.customProgramCacheKey = () => 'n' + leaf + !!am;
+        }
+        r.setRenderTarget(null); r.clear(); r.render(sc, cam); o[pass] = r.domElement.toDataURL('image/png');
+      }
+      out.push(o);
+    }
+    sc.remove(t); t.traverse((o) => o.geometry?.dispose());
+  }
+  return out;
+};
+</script>
